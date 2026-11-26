@@ -1,0 +1,21 @@
+import React from 'react';
+import { Navigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+
+export default function ProtectedRoute({ children, allowedRoles = [] }) {
+  const { isAuthenticated, user, loading, getDashboardPath } = useAuth();
+
+  if (loading) {
+    return <div style={{ padding: '60px', textAlign: 'center' }}>Loading application...</div>;
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (allowedRoles.length > 0 && !allowedRoles.includes(user.role)) {
+    return <Navigate to={getDashboardPath(user.role)} replace />;
+  }
+
+  return children;
+}

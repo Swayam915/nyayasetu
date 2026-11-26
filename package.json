@@ -1,0 +1,13 @@
+{
+  "name": "nyayasetu",
+  "version": "1.0.0",
+  "description": "NyayaSetu — Full MERN Stack Legal AI Platform",
+  "private": true,
+  "scripts": {
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "start:backend": "npm --prefix backend start",
+    "build:frontend": "npm --prefix frontend run build",
+    "test:backend": "npm --prefix backend test"
+  }
+}

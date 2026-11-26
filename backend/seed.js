@@ -7,7 +7,7 @@
 
 require("dotenv").config();
 const mongoose = require("mongoose");
-const User     = require("./models/User");
+const User     = require("./src/modules/users/users.model");
 
 const sampleAdmin = [
   {

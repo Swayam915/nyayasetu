@@ -1,3 +1,38 @@
-.env
-backend/.env
+# Dependencies
 node_modules/
+backend/node_modules/
+frontend/node_modules/
+
+# Environment and sensitive files
+.env
+.env.*
+backend/.env
+backend/.env.*
+frontend/.env
+frontend/.env.*
+!.env.example
+!backend/.env.example
+!frontend/.env.example
+
+# Build outputs
+dist/
+build/
+frontend/dist/
+
+# System and OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OCR and trained model data
+*.traineddata
+backend/*.traineddata
+
+# Editor settings
+.vscode/
+.idea/
