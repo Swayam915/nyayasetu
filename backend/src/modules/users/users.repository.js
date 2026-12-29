@@ -30,7 +30,7 @@ class UsersRepository {
   }
 
   async findUsers(filter = {}, skip = 0, limit = 20, sort = { createdAt: -1 }) {
-    return User.find(filter).sort(sort).skip(skip).limit(limit);
+    return User.find(filter).select("-password").sort(sort).skip(skip).limit(limit).lean();
   }
 
   async countUsers(filter = {}) {
@@ -41,7 +41,9 @@ class UsersRepository {
     return User.find(
       { ...filter, role: "lawyer", isActive: true },
       "name email specialization barCouncilId experience createdAt"
-    ).sort(sort);
+    )
+      .sort(sort)
+      .lean();
   }
 }
 

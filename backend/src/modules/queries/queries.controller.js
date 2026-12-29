@@ -27,7 +27,7 @@ class QueriesController {
 
   async getQueryById(req, res, next) {
     try {
-      const query = await queriesService.getQueryById(req.params.id);
+      const query = await queriesService.getQueryById(req.params.id, req.user);
       return res.json({
         success: true,
         query,
@@ -39,7 +39,7 @@ class QueriesController {
 
   async updateQuery(req, res, next) {
     try {
-      const updated = await queriesService.updateQuery(req.params.id, req.body);
+      const updated = await queriesService.updateQuery(req.params.id, req.body, req.user);
       return res.status(200).json({
         success: true,
         query: updated,

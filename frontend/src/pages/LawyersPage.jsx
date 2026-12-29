@@ -9,26 +9,31 @@ export default function LawyersPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchLawyers();
-  }, [specialization, minExperience]);
+    let ignore = false;
 
-  const fetchLawyers = async () => {
-    setLoading(true);
-    const params = new URLSearchParams();
-    if (specialization) params.append('specialization', specialization);
-    if (minExperience) params.append('minExperience', minExperience);
+    const loadLawyers = async () => {
+      setLoading(true);
+      const params = new URLSearchParams();
+      if (specialization) params.append('specialization', specialization);
+      if (minExperience) params.append('minExperience', minExperience);
 
-    try {
-      const res = await apiFetch(`/lawyers?${params.toString()}`);
-      if (res.data?.success) {
-        setLawyers(res.data.lawyers || []);
+      try {
+        const res = await apiFetch(`/lawyers?${params.toString()}`);
+        if (!ignore && res.data?.success) {
+          setLawyers(res.data.lawyers || []);
+        }
+      } catch (err) {
+        console.error('Failed to fetch lawyers:', err);
+      } finally {
+        if (!ignore) setLoading(false);
       }
-    } catch (err) {
-      console.error('Failed to fetch lawyers:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
+    };
+
+    loadLawyers();
+    return () => {
+      ignore = true;
+    };
+  }, [specialization, minExperience]);
 
   const categories = [
     'All Specializations',

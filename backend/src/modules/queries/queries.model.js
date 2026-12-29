@@ -61,6 +61,10 @@ const QuerySchema = new mongoose.Schema(
       default: "pending",
     },
     document_uploaded: { type: Boolean, default: false },
+    advising_lawyers: {
+      type: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
+      default: [],
+    },
     responses: {
       type: [ResponseSchema],
       default: [],

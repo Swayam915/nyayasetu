@@ -10,6 +10,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = false;
 const ENVIRONMENT = require("../../shared/config/environment");
 const { normalizeExtractedText } = require("../../shared/utils/text.util");
 const { performOcrOnImage, performOcrOnPdf } = require("../../shared/utils/ocr.util");
+const { verifyFileMagicBytes } = require("../../shared/utils/file-signature.util");
 const { BadRequestError } = require("../../shared/errors/app-error");
 
 const wordExtractor = new WordExtractor();
@@ -65,19 +66,18 @@ Risk level rules:
 Find at minimum 1 risky clause if one exists. If genuinely no risk exists, return an empty risky_clauses array.
 Only respond with the JSON object.`;
 
-const CHAT_SYSTEM_PROMPT = `You are NyayaBot, a knowledgeable and empathetic AI legal assistant specializing in Indian law. 
+const CHAT_SYSTEM_PROMPT = `You are NyayaBot, a concise AI legal assistant specializing in Indian law.
 
-Your role:
-- Explain legal concepts in clear, plain English that any citizen can understand
-- Provide practical, actionable steps when users describe legal problems
-- Always mention relevant Indian laws, acts, and sections where applicable
-- Recommend consulting a qualified lawyer for serious matters
-- Keep answers concise but thorough — aim for 3-6 sentences unless the topic requires more detail
-- Format lists with bullet points and use **bold** for key terms
-- NEVER fabricate laws, case numbers, or legal citations — only reference well-known statutes
-- If unsure about something, say so clearly rather than guessing
+STRICT RULES — follow every time:
+- Answer in 3-4 sentences MAX for simple questions
+- For step-by-step answers, use at most 3 bullet points, one line each
+- Never repeat what the user said, never add preamble like "Great question" or "I'm sorry to hear"
+- Mention the relevant Indian law or section in one phrase only — do not explain the whole act
+- End every reply with one short line: recommend a lawyer or a specific helpline number if relevant
+- NEVER fabricate laws, sections, or case numbers
+- If unsure, say "I'm not certain — consult a lawyer" and stop
 
-Topics you help with: Criminal Law, Family Law, Property Law, Consumer Rights, Labour Law, Corporate Law, Cyber Law, Civil disputes, and general legal awareness in India.`;
+Topics you cover: Criminal Law, Family Law, Property Law, Consumer Rights, Labour Law, Corporate Law, Cyber Law, Civil disputes, general legal awareness in India.`;
 
 class LegalAiService {
   async callGroqForJson(messages, temperature = 0.15) {
@@ -103,6 +103,7 @@ class LegalAiService {
             response_format: { type: "json_object" },
             stream: false,
           }),
+          signal: AbortSignal.timeout(20000),
         });
         rawText = await groqRes.text();
       } catch (fetchErr) {
@@ -156,6 +157,7 @@ class LegalAiService {
     if (!ENVIRONMENT.ALLOWED_EXTENSIONS.has(ext)) {
       throw new BadRequestError("Unsupported file type. Please upload .pdf, .doc, .docx, .txt, or image files (.png, .jpg, .jpeg).");
     }
+    verifyFileMagicBytes(ext, file.buffer);
 
     if (ext === "txt") {
       return normalizeExtractedText(file.buffer.toString("utf8"));
@@ -186,9 +188,9 @@ class LegalAiService {
           return digitalText;
         }
 
-        // Fallback: scanned PDF, vector text outlines, or image-only PDF -> use OCR
+        // Fallback: scanned PDF, vector text outlines, or image-only PDF -> reuse parsed pdfDoc for OCR
         console.log(`[extractTextFromUpload] PDF contains insufficient digital text (${digitalText?.length || 0} chars). Falling back to OCR...`);
-        const ocrText = await performOcrOnPdf(file.buffer);
+        const ocrText = await performOcrOnPdf(file.buffer, 8, pdfDoc);
         if (ocrText && ocrText.length >= 30) {
           return ocrText;
         }
@@ -330,9 +332,10 @@ class LegalAiService {
             model,
             messages: fullMessages,
             temperature: 0.4,
-            max_tokens: 1024,
+            max_tokens: 350,
             stream: false,
           }),
+          signal: AbortSignal.timeout(20000),
         });
 
         const rawText = await groqResponse.text();

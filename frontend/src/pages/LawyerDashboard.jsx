@@ -12,7 +12,20 @@ export default function LawyerDashboard() {
   const [loading, setLoading] = useState(true);
   const [selectedCase, setSelectedCase] = useState(null);
   const [replyText, setReplyText] = useState('');
+  const [replyError, setReplyError] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
+
+  const currentUserId = user?._id || user?.id;
+
+  const getAdvisingLawyerIds = (caseItem) => {
+    const ids = new Set();
+    (caseItem?.responses || []).forEach((r) => {
+      if (r.author_role === 'lawyer' && r.author_id) {
+        ids.add(String(r.author_id));
+      }
+    });
+    return ids;
+  };
 
   useEffect(() => {
     loadData();
@@ -49,9 +62,12 @@ export default function LawyerDashboard() {
         if (selectedCase?._id === caseId) {
           setSelectedCase(prev => ({ ...prev, status: newStatus }));
         }
+        setReplyError('');
+      } else {
+        setReplyError(res.data?.message || 'Failed to update status.');
       }
     } catch (err) {
-      alert('Failed to update status.');
+      setReplyError('Failed to update status.');
     } finally {
       setActionLoading(false);
     }
@@ -62,6 +78,7 @@ export default function LawyerDashboard() {
     if (!replyText.trim() || !selectedCase) return;
 
     setActionLoading(true);
+    setReplyError('');
     try {
       const res = await apiFetch(`/lawyer/cases/${selectedCase._id}/respond`, {
         method: 'POST',
@@ -69,12 +86,17 @@ export default function LawyerDashboard() {
       });
 
       if (res.data?.success) {
+        const updatedCase = res.data.case || res.data.query;
         setReplyText('');
-        setSelectedCase(res.data.case);
-        setCases(prev => prev.map(c => c._id === res.data.case._id ? res.data.case : c));
+        if (updatedCase) {
+          setSelectedCase(updatedCase);
+          setCases(prev => prev.map(c => (c._id === updatedCase._id ? updatedCase : c)));
+        }
+      } else {
+        setReplyError(res.data?.message || 'Could not post response.');
       }
     } catch (err) {
-      alert('Failed to post response.');
+      setReplyError('Failed to post response.');
     } finally {
       setActionLoading(false);
     }
@@ -90,9 +112,12 @@ export default function LawyerDashboard() {
       if (res.data?.success) {
         setCases(prev => prev.filter(c => c._id !== caseId));
         setSelectedCase(null);
+        setReplyError('');
+      } else {
+        setReplyError(res.data?.message || 'Failed to reject case.');
       }
     } catch (err) {
-      alert('Failed to reject case.');
+      setReplyError('Failed to reject case.');
     } finally {
       setActionLoading(false);
     }
@@ -146,13 +171,13 @@ export default function LawyerDashboard() {
             onClick={() => setActiveTab('cases')}
             className={`btn ${activeTab === 'cases' ? 'btn-navy' : 'btn-outline'}`}
           >
-            <Briefcase size={16} /> Assigned Inquiries ({cases.length})
+            <Briefcase size={16} /> Citizen Inquiries ({cases.length})
           </button>
           <button
             onClick={() => setActiveTab('clients')}
             className={`btn ${activeTab === 'clients' ? 'btn-navy' : 'btn-outline'}`}
           >
-            <Users size={16} /> Client Directory ({clients.length})
+            <Users size={16} /> Advised Clients ({clients.length})
           </button>
         </div>
 
@@ -160,38 +185,49 @@ export default function LawyerDashboard() {
         {activeTab === 'cases' && (
           <div style={{ display: 'grid', gridTemplateColumns: selectedCase ? '1fr 1.2fr' : '1fr', gap: '24px' }}>
             <div className="card">
-              <h3 style={{ fontSize: '17px', color: 'var(--navy)', marginBottom: '16px' }}>Assigned Cases</h3>
+              <h3 style={{ fontSize: '17px', color: 'var(--navy)', marginBottom: '16px' }}>All Citizen Queries</h3>
               {loading ? (
                 <p style={{ color: 'var(--text-light)', fontSize: '13px' }}>Loading cases...</p>
               ) : cases.length === 0 ? (
-                <p style={{ color: 'var(--text-light)', fontSize: '13px' }}>No cases currently assigned to you.</p>
+                <p style={{ color: 'var(--text-light)', fontSize: '13px' }}>No citizen queries have been submitted yet.</p>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                  {cases.map((c) => (
-                    <div
-                      key={c._id}
-                      onClick={() => setSelectedCase(c)}
-                      style={{
-                        padding: '14px',
-                        border: '1px solid var(--border-light)',
-                        borderRadius: 'var(--radius-sm)',
-                        cursor: 'pointer',
-                        background: selectedCase?._id === c._id ? 'var(--cream2)' : '#fff',
-                        transition: 'background 0.2s'
-                      }}
-                    >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                        <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--gold)' }}>{c.query_id}</span>
-                        <span className={`badge badge-${c.status}`}>{c.status}</span>
+                  {cases.map((c) => {
+                    const advisorCount = getAdvisingLawyerIds(c).size;
+                    return (
+                      <div
+                        key={c._id}
+                        onClick={() => { setSelectedCase(c); setReplyError(''); }}
+                        style={{
+                          padding: '14px',
+                          border: '1px solid var(--border-light)',
+                          borderRadius: 'var(--radius-sm)',
+                          cursor: 'pointer',
+                          background: selectedCase?._id === c._id ? 'var(--cream2)' : '#fff',
+                          transition: 'background 0.2s'
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px', gap: '8px', flexWrap: 'wrap' }}>
+                          <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--gold)' }}>{c.query_id}</span>
+                          <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                            <span
+                              className={`badge ${advisorCount >= 2 ? 'badge-medium' : 'badge-low'}`}
+                              style={{ fontSize: '10px' }}
+                            >
+                              Advisors: {advisorCount}/2
+                            </span>
+                            <span className={`badge badge-${c.status}`}>{c.status}</span>
+                          </div>
+                        </div>
+                        <h4 style={{ fontSize: '14px', color: 'var(--navy)', marginBottom: '4px' }}>
+                          {c.title || c.user_input?.slice(0, 60)}
+                        </h4>
+                        <div style={{ fontSize: '12px', color: 'var(--text-light)' }}>
+                          Client: <strong>{c.user_id?.name || 'Anonymous'}</strong> • Category: {c.detected_category}
+                        </div>
                       </div>
-                      <h4 style={{ fontSize: '14px', color: 'var(--navy)', marginBottom: '4px' }}>
-                        {c.title || c.user_input?.slice(0, 60)}
-                      </h4>
-                      <div style={{ fontSize: '12px', color: 'var(--text-light)' }}>
-                        Client: <strong>{c.user_id?.name || 'Anonymous'}</strong> • Category: {c.detected_category}
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -261,14 +297,16 @@ export default function LawyerDashboard() {
                     </select>
                   </div>
 
-                  <button
-                    onClick={() => handleRejectCase(selectedCase._id)}
-                    disabled={actionLoading}
-                    className="btn btn-outline"
-                    style={{ color: 'var(--danger)', borderColor: 'rgba(239,68,68,0.3)', padding: '6px 12px', fontSize: '12px' }}
-                  >
-                    Decline Case
-                  </button>
+                  {(selectedCase.lawyer_id?._id === currentUserId || selectedCase.lawyer_id === currentUserId) && (
+                    <button
+                      onClick={() => handleRejectCase(selectedCase._id)}
+                      disabled={actionLoading}
+                      className="btn btn-outline"
+                      style={{ color: 'var(--danger)', borderColor: 'rgba(239,68,68,0.3)', padding: '6px 12px', fontSize: '12px' }}
+                    >
+                      Decline Case
+                    </button>
+                  )}
                 </div>
 
                 {/* Case description */}
@@ -283,59 +321,114 @@ export default function LawyerDashboard() {
 
                 {/* Response Thread */}
                 <div style={{ marginBottom: '20px' }}>
-                  <h4 style={{ fontSize: '14px', color: 'var(--navy)', marginBottom: '8px' }}>
-                    Conversation & Advice Thread ({selectedCase.responses?.length || 0})
-                  </h4>
-
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '200px', overflowY: 'auto' }}>
-                    {selectedCase.responses?.map((r, idx) => (
-                      <div key={idx} style={{
-                        padding: '10px 12px',
-                        background: r.author_role === 'lawyer' ? 'rgba(201,153,42,0.06)' : 'var(--cream)',
-                        borderLeft: r.author_role === 'lawyer' ? '3px solid var(--gold)' : '3px solid var(--navy)',
-                        borderRadius: '4px',
-                        fontSize: '12px'
-                      }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 600, marginBottom: '2px' }}>
-                          <span>{r.author_name} ({r.author_role.toUpperCase()})</span>
-                          <span style={{ color: 'var(--text-light)' }}>{new Date(r.createdAt).toLocaleDateString()}</span>
-                        </div>
-                        <p style={{ whiteSpace: 'pre-wrap' }}>{r.message}</p>
-                      </div>
-                    ))}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                    <h4 style={{ fontSize: '14px', color: 'var(--navy)', margin: 0 }}>
+                      Advocate Advice &amp; Responses ({selectedCase.responses?.length || 0})
+                    </h4>
+                    <span style={{ fontSize: '12px', color: 'var(--text-light)', fontWeight: 600 }}>
+                      Advisors: {getAdvisingLawyerIds(selectedCase).size}/2 Lawyers
+                    </span>
                   </div>
+
+                  {(!selectedCase.responses || selectedCase.responses.length === 0) ? (
+                    <p style={{ fontSize: '12.5px', color: 'var(--text-light)', fontStyle: 'italic' }}>
+                      No lawyer comments yet. Be one of up to 2 advocates to guide this citizen.
+                    </p>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '220px', overflowY: 'auto' }}>
+                      {selectedCase.responses.map((r, idx) => {
+                        const isSelf = r.author_id && currentUserId && String(r.author_id) === String(currentUserId);
+                        return (
+                          <div key={idx} style={{
+                            padding: '10px 12px',
+                            background: r.author_role === 'lawyer' ? 'rgba(201,153,42,0.06)' : 'var(--cream)',
+                            borderLeft: r.author_role === 'lawyer' ? '3px solid var(--gold)' : '3px solid var(--navy)',
+                            borderRadius: '4px',
+                            fontSize: '12px'
+                          }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 600, marginBottom: '2px' }}>
+                              <span>
+                                {r.author_name} ({r.author_role.toUpperCase()})
+                                {isSelf && <span style={{ color: 'var(--gold)', marginLeft: '6px' }}>• You</span>}
+                              </span>
+                              <span style={{ color: 'var(--text-light)' }}>{new Date(r.createdAt).toLocaleDateString()}</span>
+                            </div>
+                            <p style={{ whiteSpace: 'pre-wrap' }}>{r.message}</p>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
 
-                {/* Reply Form */}
-                <form onSubmit={handleSendResponse}>
-                  <label style={{ fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>
-                    Add Legal Advice / Next Steps:
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={replyText}
-                    onChange={(e) => setReplyText(e.target.value)}
-                    placeholder="Provide actionable guidance or request needed documents..."
-                    style={{
-                      width: '100%',
-                      padding: '10px',
-                      borderRadius: '6px',
-                      border: '1px solid var(--border-light)',
-                      fontSize: '13px',
-                      fontFamily: 'inherit',
-                      outline: 'none',
-                      marginBottom: '10px'
-                    }}
-                  />
-                  <button
-                    type="submit"
-                    disabled={actionLoading || !replyText.trim()}
-                    className="btn btn-primary"
-                    style={{ padding: '8px 18px', fontSize: '13px' }}
-                  >
-                    <Send size={14} /> Send Legal Response
-                  </button>
-                </form>
+                {/* Reply Form or Max 2 Lawyers Notice */}
+                {(() => {
+                  const advisorIds = getAdvisingLawyerIds(selectedCase);
+                  const limitReached = advisorIds.size >= 2 && (!currentUserId || !advisorIds.has(String(currentUserId)));
+
+                  if (limitReached) {
+                    return (
+                      <div style={{
+                        padding: '12px 14px',
+                        background: 'var(--warning-light)',
+                        border: '1px solid rgba(245, 158, 11, 0.35)',
+                        borderRadius: '8px',
+                        fontSize: '13px',
+                        color: '#92400e',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px'
+                      }}>
+                        <AlertTriangle size={16} />
+                        <span>Maximum limit reached: 2 lawyers have already provided guidance on this case.</span>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <form onSubmit={handleSendResponse}>
+                      <label style={{ fontSize: '12px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>
+                        Add Legal Advice / Next Steps:
+                      </label>
+                      {replyError && (
+                        <div style={{
+                          padding: '8px 12px',
+                          background: 'var(--danger-light)',
+                          color: 'var(--danger)',
+                          borderRadius: '6px',
+                          fontSize: '12px',
+                          marginBottom: '8px'
+                        }}>
+                          {replyError}
+                        </div>
+                      )}
+                      <textarea
+                        rows={3}
+                        value={replyText}
+                        onChange={(e) => { setReplyText(e.target.value); setReplyError(''); }}
+                        placeholder="Provide actionable guidance or request needed documents..."
+                        style={{
+                          width: '100%',
+                          padding: '10px',
+                          borderRadius: '6px',
+                          border: '1px solid var(--border-light)',
+                          fontSize: '13px',
+                          fontFamily: 'inherit',
+                          outline: 'none',
+                          marginBottom: '10px'
+                        }}
+                      />
+                      <button
+                        type="submit"
+                        disabled={actionLoading || !replyText.trim()}
+                        className="btn btn-primary"
+                        style={{ padding: '8px 18px', fontSize: '13px' }}
+                      >
+                        <Send size={14} /> Send Legal Response
+                      </button>
+                    </form>
+                  );
+                })()}
               </div>
             )}
           </div>

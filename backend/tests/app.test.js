@@ -108,4 +108,68 @@ describe("NyayaSetu Backend Architecture & Smoke Tests", () => {
     assert.equal(data.success, false);
     assert.ok(data.message.includes("No file uploaded"));
   });
+
+  test("GET /api/queries rejects unauthenticated requests with 401", async () => {
+    const res = await fetch(`${baseUrl}/api/queries`);
+    const data = await res.json();
+
+    assert.equal(res.status, 401);
+    assert.equal(data.success, false);
+  });
+
+  test("POST /api/auth/register blocks public admin self-registration with 403", async () => {
+    const res = await fetch(`${baseUrl}/api/auth/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: "Unauthorized Admin",
+        email: `unauth_admin_${Date.now()}@example.com`,
+        password: "Password123!",
+        role: "admin",
+      }),
+    });
+    const data = await res.json();
+
+    assert.equal(res.status, 403);
+    assert.equal(data.success, false);
+  });
+
+  test("GET /api/queries/:id rejects unauthenticated requests with 401", async () => {
+    const res = await fetch(`${baseUrl}/api/queries/507f1f77bcf86cd799439011`);
+    const data = await res.json();
+
+    assert.equal(res.status, 401);
+    assert.equal(data.success, false);
+  });
+
+  test("PUT /api/query/:id rejects unauthenticated requests with 401", async () => {
+    const res = await fetch(`${baseUrl}/api/query/Q123456`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: "resolved" }),
+    });
+    const data = await res.json();
+
+    assert.equal(res.status, 401);
+    assert.equal(data.success, false);
+  });
+
+  test("POST /api/analyze-document rejects disguised non-PDF binary with 400", async () => {
+    const form = new FormData();
+    form.append(
+      "document",
+      new Blob(["MZ_NOT_A_REAL_PDF_EXECUTABLE_CONTENT"], { type: "application/pdf" }),
+      "fake.pdf"
+    );
+
+    const res = await fetch(`${baseUrl}/api/analyze-document`, {
+      method: "POST",
+      body: form,
+    });
+    const data = await res.json();
+
+    assert.equal(res.status, 400);
+    assert.equal(data.success, false);
+    assert.ok(data.message.includes("Invalid PDF file signature"));
+  });
 });

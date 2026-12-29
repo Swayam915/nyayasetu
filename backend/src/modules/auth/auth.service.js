@@ -18,8 +18,11 @@ class AuthService {
     barCouncilId,
     experience,
   }) {
-    const validRoles = ["user", "lawyer", "admin"];
-    const assignedRole = validRoles.includes(role) ? role : "user";
+    const allowedPublicRoles = ["user", "lawyer"];
+    if (role === "admin") {
+      throw new ForbiddenError("Admin accounts cannot be self-registered.");
+    }
+    const assignedRole = allowedPublicRoles.includes(role) ? role : "user";
 
     const normalizedEmail = email.toLowerCase().trim();
     const existing = await usersRepository.findByEmail(normalizedEmail);
@@ -37,7 +40,7 @@ class AuthService {
       experience: Number(experience) || 0,
     });
 
-    const token = signToken(user._id);
+    const token = signToken(user._id, user.tokenVersion || 0);
 
     return {
       token,
@@ -76,7 +79,7 @@ class AuthService {
       throw error;
     }
 
-    const token = signToken(user._id);
+    const token = signToken(user._id, user.tokenVersion || 0);
 
     return {
       token,
@@ -136,6 +139,7 @@ class AuthService {
     }
 
     user.password = newPassword;
+    user.tokenVersion = (user.tokenVersion || 0) + 1;
     await user.save();
 
     return true;

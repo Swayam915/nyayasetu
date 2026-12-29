@@ -1,5 +1,5 @@
-import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import React, { useEffect, lazy, Suspense } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 
 import Navbar from './components/Navbar';
@@ -8,23 +8,44 @@ import Chatbot from './components/Chatbot';
 import ProtectedRoute from './components/ProtectedRoute';
 
 import HomePage from './pages/HomePage';
-import LoginPage from './pages/LoginPage';
-import QueryPage from './pages/QueryPage';
-import DashboardPage from './pages/DashboardPage';
-import DocumentPage from './pages/DocumentPage';
-import LawyersPage from './pages/LawyersPage';
-import AwarenessPage from './pages/AwarenessPage';
-import LawyerDashboard from './pages/LawyerDashboard';
-import AdminDashboard from './pages/AdminDashboard';
+
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const QueryPage = lazy(() => import('./pages/QueryPage'));
+const DashboardPage = lazy(() => import('./pages/DashboardPage'));
+const DocumentPage = lazy(() => import('./pages/DocumentPage'));
+const LawyersPage = lazy(() => import('./pages/LawyersPage'));
+const AwarenessPage = lazy(() => import('./pages/AwarenessPage'));
+const LawyerDashboard = lazy(() => import('./pages/LawyerDashboard'));
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
+
+function PageLoader() {
+  return (
+    <div style={{ padding: '80px 24px', textAlign: 'center', color: 'var(--text-light)', fontSize: '14px' }}>
+      Loading page...
+    </div>
+  );
+}
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+
+  return null;
+}
 
 export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <ScrollToTop />
         <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
           <Navbar />
           <main style={{ flex: 1 }}>
-            <Routes>
+            <Suspense fallback={<PageLoader />}>
+              <Routes>
               {/* Public Routes */}
               <Route path="/" element={<HomePage />} />
               <Route path="/login" element={<LoginPage />} />
@@ -66,6 +87,7 @@ export default function App() {
               {/* Fallback */}
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
+            </Suspense>
           </main>
           <Footer />
           <Chatbot />

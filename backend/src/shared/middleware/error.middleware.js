@@ -14,6 +14,13 @@ function globalErrorHandler(err, req, res, next) {
     });
   }
 
+  if (err.name === "CastError") {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid resource ID format.",
+    });
+  }
+
   if (err.name === "ValidationError") {
     const message = Object.values(err.errors || {}).map((e) => e.message).join(", ");
     return res.status(400).json({ success: false, message: message || "Validation error" });
@@ -27,7 +34,11 @@ function globalErrorHandler(err, req, res, next) {
   }
 
   const statusCode = err.statusCode || 500;
-  const message = err.message || "Internal server error.";
+  const isProduction = process.env.NODE_ENV === "production";
+  const message =
+    statusCode >= 500 && isProduction
+      ? "Internal server error."
+      : err.message || "Internal server error.";
 
   res.status(statusCode).json({
     success: false,

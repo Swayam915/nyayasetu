@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { Scale, User, LogOut, LayoutDashboard } from 'lucide-react';
+import { Scale, User, LogOut, LayoutDashboard, Home } from 'lucide-react';
 
 export default function Navbar() {
   const { isAuthenticated, user, logout, getDashboardPath } = useAuth();
@@ -25,40 +25,55 @@ export default function Navbar() {
       zIndex: 100
     }}>
       {/* Brand */}
-      <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-        <div style={{
-          width: '38px',
-          height: '38px',
-          background: 'linear-gradient(135deg, var(--gold), #b3821a)',
-          borderRadius: '10px',
-          display: 'grid',
-          placeItems: 'center',
-          color: 'var(--navy)',
-          boxShadow: '0 4px 10px rgba(201,153,42,0.3)'
-        }}>
-          <Scale size={22} strokeWidth={2.4} />
-        </div>
-        <div style={{ lineHeight: 1.1 }}>
-          <span style={{
-            fontFamily: 'Playfair Display',
-            fontSize: '22px',
-            fontWeight: 700,
-            color: 'var(--white)',
-            letterSpacing: '0.5px'
+      <div style={{ flex: '1 1 0', display: 'flex', alignItems: 'center' }}>
+        <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div style={{
+            width: '38px',
+            height: '38px',
+            background: 'linear-gradient(135deg, var(--gold), #b3821a)',
+            borderRadius: '10px',
+            display: 'grid',
+            placeItems: 'center',
+            color: 'var(--navy)',
+            boxShadow: '0 4px 10px rgba(201,153,42,0.3)'
           }}>
-            Nyaya<span style={{ color: 'var(--gold2)' }}>Setu</span>
-          </span>
-          <div style={{ fontSize: '10px', color: 'rgba(255,255,255,0.5)', letterSpacing: '1px', textTransform: 'uppercase' }}>
-            Legal Intelligence
+            <Scale size={22} strokeWidth={2.4} />
           </div>
-        </div>
-      </Link>
+          <div style={{ lineHeight: 1.1 }}>
+            <span style={{
+              fontFamily: 'Playfair Display',
+              fontSize: '24px',
+              fontWeight: 700,
+              color: 'var(--white)',
+              letterSpacing: '0.5px'
+            }}>
+              Nyaya<span style={{ color: 'var(--gold2)' }}>Setu</span>
+            </span>
+            <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.5)', letterSpacing: '1px', textTransform: 'uppercase', marginTop: '4px' }}>
+              Smart Legal Aid
+            </div>
+          </div>
+        </Link>
+      </div>
 
       {/* Nav Links */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '28px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '28px' }}>
+        <NavLink to="/" end style={({ isActive }) => ({
+          color: isActive ? 'var(--gold2)' : 'rgba(255,255,255,0.75)',
+          fontSize: '15.5px',
+          fontWeight: 500,
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '6px',
+          transition: 'color 0.2s'
+        })}>
+          <Home size={15} />
+          Home
+        </NavLink>
+
         <NavLink to="/awareness" style={({ isActive }) => ({
           color: isActive ? 'var(--gold2)' : 'rgba(255,255,255,0.75)',
-          fontSize: '14px',
+          fontSize: '15.5px',
           fontWeight: 500,
           transition: 'color 0.2s'
         })}>
@@ -67,7 +82,7 @@ export default function Navbar() {
 
         <NavLink to="/query" style={({ isActive }) => ({
           color: isActive ? 'var(--gold2)' : 'rgba(255,255,255,0.75)',
-          fontSize: '14px',
+          fontSize: '15.5px',
           fontWeight: 500,
           transition: 'color 0.2s'
         })}>
@@ -76,7 +91,7 @@ export default function Navbar() {
 
         <NavLink to="/document" style={({ isActive }) => ({
           color: isActive ? 'var(--gold2)' : 'rgba(255,255,255,0.75)',
-          fontSize: '14px',
+          fontSize: '15.5px',
           fontWeight: 500,
           transition: 'color 0.2s'
         })}>
@@ -85,7 +100,7 @@ export default function Navbar() {
 
         <NavLink to="/lawyers" style={({ isActive }) => ({
           color: isActive ? 'var(--gold2)' : 'rgba(255,255,255,0.75)',
-          fontSize: '14px',
+          fontSize: '15.5px',
           fontWeight: 500,
           transition: 'color 0.2s'
         })}>
@@ -94,10 +109,10 @@ export default function Navbar() {
       </div>
 
       {/* Actions */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+      <div style={{ flex: '1 1 0', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '14px' }}>
         {isAuthenticated ? (
           <>
-            <Link to={getDashboardPath()} className="btn btn-primary" style={{ padding: '8px 16px', fontSize: '13px' }}>
+            <Link to={getDashboardPath()} className="btn btn-primary" style={{ padding: '8px 16px', fontSize: '14px' }}>
               <LayoutDashboard size={16} />
               {user?.role === 'admin' ? 'Admin Console' : user?.role === 'lawyer' ? 'Lawyer Desk' : 'My Dashboard'}
             </Link>
@@ -143,7 +158,7 @@ export default function Navbar() {
             </button>
           </>
         ) : (
-          <Link to="/login" className="btn btn-primary" style={{ padding: '8px 20px', fontSize: '13px' }}>
+          <Link to="/login" className="btn btn-primary" style={{ padding: '8px 20px', fontSize: '14px' }}>
             Login / Sign Up
           </Link>
         )}

@@ -36,7 +36,7 @@ export default function Footer() {
             </span>
           </div>
           <p style={{ fontSize: '13px', lineHeight: 1.6, color: 'rgba(255,255,255,0.6)' }}>
-            Digital bridge democratizing access to Indian legal awareness, AI-powered document risk triage, and verified legal advocates.
+            Digital bridge democratizing access to Indian legal awareness, AI-powered document risk analysis, and verified legal advocates.
           </p>
         </div>
 
@@ -55,7 +55,7 @@ export default function Footer() {
         <div>
           <h4 style={{ color: '#fff', fontSize: '15px', marginBottom: '16px', fontWeight: 600 }}>Statutory Disclaimer</h4>
           <p style={{ fontSize: '12px', lineHeight: 1.6, color: 'rgba(255,255,255,0.5)' }}>
-            NyayaSetu provides informational assistance and AI triage based on Indian statutory law. It does not substitute formal legal representation or create an attorney-client relationship.
+            NyayaSetu provides informational assistance and AI case analysis based on Indian statutory law. It does not substitute formal legal representation or create an attorney-client relationship.
           </p>
         </div>
       </div>

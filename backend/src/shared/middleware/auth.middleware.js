@@ -40,6 +40,13 @@ async function protect(req, res, next) {
       });
     }
 
+    if (typeof decoded.v === "number" && decoded.v !== (user.tokenVersion || 0)) {
+      return res.status(401).json({
+        success: false,
+        message: "Session invalidated. Please log in again.",
+      });
+    }
+
     req.user = user;
     next();
   } catch (err) {

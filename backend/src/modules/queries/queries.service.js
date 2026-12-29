@@ -1,8 +1,10 @@
+const mongoose = require("mongoose");
 const queriesRepository = require("./queries.repository");
 const usersRepository = require("../users/users.repository");
 const { verifyToken } = require("../../shared/utils/jwt.util");
 const {
   BadRequestError,
+  UnauthorizedError,
   NotFoundError,
   ForbiddenError,
   ConflictError,
@@ -70,12 +72,16 @@ class QueriesService {
 
   async getQueries(authHeader, queryParams = {}) {
     const { callerId, callerRole } = await this.getCallerRoleAndId(authHeader);
+    if (!callerId || !callerRole) {
+      throw new UnauthorizedError("Authentication required to view queries.");
+    }
 
     let filter = {};
     if (callerRole === "user") {
-      filter = { $or: [{ user_id: callerId }, { user_id: null }] };
+      filter = { user_id: callerId };
     } else if (callerRole === "lawyer") {
-      filter = { lawyer_id: callerId };
+      // Lawyers can view all citizen queries
+      filter = {};
     }
 
     if (queryParams.status) filter.status = queryParams.status;
@@ -84,23 +90,49 @@ class QueriesService {
     if (queryParams.lawyer_id && callerRole === "admin") filter.lawyer_id = queryParams.lawyer_id;
     if (queryParams.user_id && callerRole === "admin") filter.user_id = queryParams.user_id;
 
+    const limit = Math.min(100, Math.max(1, parseInt(queryParams.limit, 10) || 100));
+
     return queriesRepository.find(
       filter,
       { createdAt: -1 },
       "name email",
-      "name email specialization"
+      "name email specialization",
+      limit
     );
   }
 
-  async getQueryById(id) {
+  async getQueryById(id, callerUser) {
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      throw new BadRequestError("Invalid query ID format.");
+    }
     const query = await queriesRepository.findByIdWithRelations(id);
     if (!query) {
       throw new NotFoundError("Query not found.");
     }
+    if (
+      callerUser &&
+      callerUser.role === "user" &&
+      query.user_id?._id?.toString() !== callerUser._id.toString()
+    ) {
+      throw new ForbiddenError("Access denied. You can only view your own queries.");
+    }
     return query;
   }
 
-  async updateQuery(queryId, updateFields = {}) {
+  async updateQuery(queryId, updateFields = {}, callerUser) {
+    const existing = await queriesRepository.findByQueryId(queryId);
+    if (!existing) {
+      throw new NotFoundError(`No query found with id ${queryId}.`);
+    }
+
+    if (
+      callerUser &&
+      callerUser.role === "user" &&
+      existing.user_id?.toString() !== callerUser._id.toString()
+    ) {
+      throw new ForbiddenError("Access denied. You can only update your own queries.");
+    }
+
     const allowedUpdates = {};
     const validStatuses = [
       "pending",
@@ -135,17 +167,57 @@ class QueriesService {
   }
 
   async addResponse(queryId, user, message) {
+    if (!mongoose.Types.ObjectId.isValid(queryId)) {
+      throw new BadRequestError("Invalid query ID format.");
+    }
     const query = await queriesRepository.findById(queryId);
     if (!query) {
       throw new NotFoundError("Query not found.");
     }
 
-    if (
-      user.role === "lawyer" &&
-      query.lawyer_id &&
-      query.lawyer_id.toString() !== user._id.toString()
-    ) {
-      throw new ForbiddenError("You can only respond to queries assigned to you.");
+    const responseEntry = {
+      _id: new mongoose.Types.ObjectId(),
+      author_id: user._id,
+      author_name: user.name,
+      author_role: user.role,
+      message: message.trim(),
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+
+    if (user.role === "lawyer") {
+      // Backfill advising_lawyers if this is a legacy document with lawyer responses
+      if ((!query.advising_lawyers || query.advising_lawyers.length === 0) && query.responses?.length) {
+        const legacyIds = Array.from(
+          new Set(
+            query.responses
+              .filter((r) => r.author_role === "lawyer" && r.author_id)
+              .map((r) => r.author_id.toString())
+          )
+        ).map((idStr) => new mongoose.Types.ObjectId(idStr));
+        if (legacyIds.length > 0) {
+          await queriesRepository.updateById(queryId, {
+            $addToSet: { advising_lawyers: { $each: legacyIds } },
+          });
+        }
+      }
+
+      const updated = await queriesRepository.addLawyerResponseAtomic(
+        queryId,
+        user._id,
+        responseEntry
+      );
+      if (!updated) {
+        throw new ForbiddenError(
+          "Maximum limit reached: only 2 lawyers can advise on a single case."
+        );
+      }
+
+      return queriesRepository.findByIdWithRelations(
+        query._id,
+        "name email",
+        "name email specialization"
+      );
     }
 
     query.responses.push({
@@ -154,10 +226,6 @@ class QueriesService {
       author_role: user.role,
       message: message.trim(),
     });
-
-    if (user.role === "lawyer" && query.status === "pending") {
-      query.status = "in_progress";
-    }
 
     await query.save();
 
@@ -195,11 +263,13 @@ class QueriesService {
       filter.user_id = queryParams.user_id;
     }
 
+    const limit = Math.min(100, Math.max(1, parseInt(queryParams.limit, 10) || 100));
     return queriesRepository.find(
       filter,
       { createdAt: -1 },
       "name email phone",
-      "name email specialization"
+      "name email specialization",
+      limit
     );
   }
 
@@ -265,7 +335,7 @@ class QueriesService {
   }
 
   async getLawyerCases(lawyerId, queryParams = {}) {
-    const filter = { lawyer_id: lawyerId };
+    const filter = {};
 
     if (
       queryParams.status &&
@@ -285,11 +355,13 @@ class QueriesService {
       filter.detected_category = queryParams.category;
     }
 
+    const limit = Math.min(100, Math.max(1, parseInt(queryParams.limit, 10) || 100));
     return queriesRepository.find(
       filter,
       { createdAt: -1 },
       "name email phone",
-      "name email specialization"
+      "name email specialization",
+      limit
     );
   }
 
@@ -302,14 +374,6 @@ class QueriesService {
 
     if (!caseDoc) {
       throw new NotFoundError("Case not found.");
-    }
-
-    if (
-      lawyerUser.role === "lawyer" &&
-      caseDoc.lawyer_id &&
-      caseDoc.lawyer_id._id.toString() !== lawyerUser._id.toString()
-    ) {
-      throw new ForbiddenError("Access denied. This case is not assigned to you.");
     }
 
     return caseDoc;
@@ -346,11 +410,13 @@ class QueriesService {
       throw new NotFoundError("Case not found.");
     }
 
-    if (
-      lawyerUser.role === "lawyer" &&
-      caseDoc.lawyer_id?.toString() !== lawyerUser._id.toString()
-    ) {
-      throw new ForbiddenError("Access denied. This case is not assigned to you.");
+    const isAssigned = caseDoc.lawyer_id?.toString() === lawyerUser._id.toString();
+    const hasAdvised = caseDoc.responses.some(
+      (r) => r.author_role === "lawyer" && r.author_id?.toString() === lawyerUser._id.toString()
+    );
+
+    if (lawyerUser.role === "lawyer" && caseDoc.lawyer_id && !isAssigned && !hasAdvised) {
+      throw new ForbiddenError("Access denied. Only assigned or advising lawyers can update status.");
     }
 
     caseDoc.status = status;
@@ -365,7 +431,13 @@ class QueriesService {
 
   async getLawyerClients(lawyerId) {
     const cases = await queriesRepository.find(
-      { lawyer_id: lawyerId, user_id: { $ne: null } },
+      {
+        user_id: { $ne: null },
+        $or: [
+          { lawyer_id: lawyerId },
+          { "responses.author_id": lawyerId },
+        ],
+      },
       { createdAt: -1 },
       "name email phone createdAt",
       ""

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { apiFetch } from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -29,9 +29,17 @@ export default function DashboardPage() {
   };
 
   const totalCases = queries.length;
-  const pendingCases = queries.filter(q => q.status === 'pending').length;
-  const inProgressCases = queries.filter(q => q.status === 'in_progress').length;
-  const resolvedCases = queries.filter(q => q.status === 'resolved').length;
+  const { pendingCases, inProgressCases, resolvedCases } = useMemo(() => {
+    let pending = 0;
+    let inProgress = 0;
+    let resolved = 0;
+    for (const q of queries) {
+      if (q.status === 'pending') pending += 1;
+      else if (q.status === 'in_progress') inProgress += 1;
+      else if (q.status === 'resolved') resolved += 1;
+    }
+    return { pendingCases: pending, inProgressCases: inProgress, resolvedCases: resolved };
+  }, [queries]);
 
   return (
     <div style={{ padding: '50px 24px', minHeight: '85vh', background: 'var(--cream)' }}>
@@ -98,7 +106,7 @@ export default function DashboardPage() {
             </div>
             <div>
               <div style={{ fontSize: '26px', fontWeight: 700, color: '#ca8a04', lineHeight: 1 }}>{pendingCases}</div>
-              <div style={{ fontSize: '12px', color: 'var(--text-light)', marginTop: '4px' }}>Pending Triage</div>
+              <div style={{ fontSize: '12px', color: 'var(--text-light)', marginTop: '4px' }}>Pending Review</div>
             </div>
           </div>
 

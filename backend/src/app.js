@@ -15,8 +15,15 @@ const {
 const app = express();
 
 // ── Global Middleware ────────────────────────────────────────────────────────
-app.use(cors({ origin: "*" }));
-app.use(express.json());
+app.disable("x-powered-by");
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  next();
+});
+app.use(cors({ origin: process.env.CORS_ORIGIN || "*" }));
+app.use(express.json({ limit: "1mb" }));
 
 // ── Health Check ─────────────────────────────────────────────────────────────
 app.get("/health", (req, res) => {

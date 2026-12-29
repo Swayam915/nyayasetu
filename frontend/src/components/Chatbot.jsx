@@ -57,27 +57,31 @@ export default function Chatbot() {
     }
   };
 
+  const renderInlineBold = (text) => {
+    const parts = text.split(/(\*\*.*?\*\*)/g);
+    return parts.map((part, idx) => {
+      if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+        return <strong key={idx}>{part.slice(2, -2)}</strong>;
+      }
+      return <React.Fragment key={idx}>{part}</React.Fragment>;
+    });
+  };
+
   const renderFormattedText = (text) => {
-    // Basic formatting for **bold** and bullet lists
-    const lines = text.split('\n');
+    const lines = String(text || '').split('\n');
     return lines.map((line, i) => {
-      // Bold replace
-      const formatted = line.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-      if (line.trim().startsWith('- ') || line.trim().startsWith('• ')) {
+      const trimmed = line.trim();
+      if (trimmed.startsWith('- ') || trimmed.startsWith('• ')) {
         return (
-          <li
-            key={i}
-            style={{ marginLeft: '16px', marginBottom: '4px' }}
-            dangerouslySetInnerHTML={{ __html: formatted.replace(/^[-•]\s*/, '') }}
-          />
+          <li key={i} style={{ marginLeft: '16px', marginBottom: '4px' }}>
+            {renderInlineBold(trimmed.replace(/^[-•]\s*/, ''))}
+          </li>
         );
       }
       return (
-        <p
-          key={i}
-          style={{ marginBottom: '6px' }}
-          dangerouslySetInnerHTML={{ __html: formatted }}
-        />
+        <p key={i} style={{ marginBottom: '6px' }}>
+          {renderInlineBold(line)}
+        </p>
       );
     });
   };
@@ -116,9 +120,9 @@ export default function Chatbot() {
           position: 'fixed',
           bottom: '92px',
           right: '24px',
-          width: '380px',
+          width: '440px',
           maxWidth: 'calc(100vw - 48px)',
-          height: '540px',
+          height: '620px',
           maxHeight: 'calc(100vh - 120px)',
           background: 'var(--white)',
           borderRadius: 'var(--radius-lg)',

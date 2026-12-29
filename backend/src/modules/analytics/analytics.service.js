@@ -4,39 +4,49 @@ const { generateRecommendations } = require("./recommendations.engine");
 
 class AnalyticsService {
   async getAnalytics() {
-    const queries = await queriesRepository.find(
-      {},
-      { createdAt: -1 },
-      "",
-      ""
-    );
+    const [agg] = await queriesRepository.aggregate([
+      {
+        $facet: {
+          categories: [
+            { $group: { _id: { $ifNull: ["$detected_category", "Other"] }, count: { $sum: 1 } } },
+            { $sort: { count: -1 } },
+          ],
+          urgencies: [
+            { $group: { _id: { $ifNull: ["$urgency_level", "low"] }, count: { $sum: 1 } } },
+          ],
+          documents: [
+            {
+              $group: {
+                _id: null,
+                total: { $sum: 1 },
+                withDoc: { $sum: { $cond: [{ $eq: ["$document_uploaded", true] }, 1, 0] } },
+              },
+            },
+          ],
+        },
+      },
+    ]);
 
-    const total = queries.length;
-
-    const catMap = {};
-    for (const q of queries) {
-      const cat = q.detected_category || "Other";
-      catMap[cat] = (catMap[cat] || 0) + 1;
-    }
-    const categoryStats = Object.entries(catMap)
-      .sort((a, b) => b[1] - a[1])
-      .map(([category, count]) => ({ category, count }));
+    const categoryStats = (agg?.categories || []).map((c) => ({
+      category: c._id || "Other",
+      count: c.count,
+    }));
 
     const urgencyStats = { high: 0, medium: 0, low: 0 };
-    for (const q of queries) {
-      const u = q.urgency_level || "low";
-      if (urgencyStats[u] !== undefined) urgencyStats[u]++;
+    for (const u of agg?.urgencies || []) {
+      if (urgencyStats[u._id] !== undefined) urgencyStats[u._id] = u.count;
     }
 
-    const withDoc = queries.filter((q) => q.document_uploaded).length;
+    const docTotals = agg?.documents?.[0] || { total: 0, withDoc: 0 };
+    const total = docTotals.total || 0;
+    const withDoc = docTotals.withDoc || 0;
     const withoutDoc = total - withDoc;
     const uploadPct = total > 0 ? Math.round((withDoc / total) * 100) : 0;
-    const documentStats = { withDoc, withoutDoc, uploadPct };
 
     return {
       categoryStats,
       urgencyStats,
-      documentStats,
+      documentStats: { withDoc, withoutDoc, uploadPct },
     };
   }
 
@@ -107,34 +117,50 @@ class AnalyticsService {
   }
 
   async getLawyerStats(lawyerId) {
-    const [total, pending, inProgress, resolved, highUrgency] = await Promise.all([
-      queriesRepository.count({ lawyer_id: lawyerId }),
-      queriesRepository.count({ lawyer_id: lawyerId, status: "pending" }),
-      queriesRepository.count({ lawyer_id: lawyerId, status: "in_progress" }),
-      queriesRepository.count({ lawyer_id: lawyerId, status: "resolved" }),
-      queriesRepository.count({ lawyer_id: lawyerId, urgency_level: "high" }),
+    const [agg, clientAgg] = await Promise.all([
+      queriesRepository.aggregate([
+        {
+          $facet: {
+            counts: [
+              {
+                $group: {
+                  _id: null,
+                  total: { $sum: 1 },
+                  pending: { $sum: { $cond: [{ $eq: ["$status", "pending"] }, 1, 0] } },
+                  inProgress: { $sum: { $cond: [{ $eq: ["$status", "in_progress"] }, 1, 0] } },
+                  resolved: { $sum: { $cond: [{ $eq: ["$status", "resolved"] }, 1, 0] } },
+                  highUrgency: { $sum: { $cond: [{ $eq: ["$urgency_level", "high"] }, 1, 0] } },
+                },
+              },
+            ],
+            topCategories: [
+              { $group: { _id: { $ifNull: ["$detected_category", "Other"] }, count: { $sum: 1 } } },
+              { $sort: { count: -1 } },
+              { $limit: 5 },
+            ],
+          },
+        },
+      ]),
+      queriesRepository.distinct("user_id", {
+        user_id: { $ne: null },
+        $or: [{ lawyer_id: lawyerId }, { "responses.author_id": lawyerId }],
+      }),
     ]);
 
-    const clientAgg = await queriesRepository.distinct("user_id", {
-      lawyer_id: lawyerId,
-      user_id: { $ne: null },
-    });
-
-    const catAgg = await queriesRepository.aggregate([
-      { $match: { lawyer_id: lawyerId } },
-      { $group: { _id: "$detected_category", count: { $sum: 1 } } },
-      { $sort: { count: -1 } },
-      { $limit: 5 },
-    ]);
+    const c = agg?.[0]?.counts?.[0] || {};
+    const topCategories = (agg?.[0]?.topCategories || []).map((cat) => ({
+      category: cat._id || "Other",
+      count: cat.count,
+    }));
 
     return {
-      totalCases: total,
-      pending,
-      inProgress,
-      resolved,
-      highUrgency,
+      totalCases: c.total || 0,
+      pending: c.pending || 0,
+      inProgress: c.inProgress || 0,
+      resolved: c.resolved || 0,
+      highUrgency: c.highUrgency || 0,
       totalClients: clientAgg.length,
-      topCategories: catAgg.map((c) => ({ category: c._id || "Other", count: c.count })),
+      topCategories,
     };
   }
 }

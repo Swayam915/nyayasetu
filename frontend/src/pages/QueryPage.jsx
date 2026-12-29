@@ -153,7 +153,7 @@ export default function QueryPage() {
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px', color: 'var(--gold)' }}>
               <Sparkles size={20} />
-              <h3 style={{ fontSize: '18px', color: 'var(--navy)' }}>AI Triage & Classification</h3>
+              <h3 style={{ fontSize: '18px', color: 'var(--navy)' }}>AI Analysis &amp; Classification</h3>
             </div>
 
             <div style={{

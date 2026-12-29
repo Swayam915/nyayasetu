@@ -19,7 +19,10 @@ class UsersService {
       filter.isActive = queryParams.active === "true";
     }
     if (queryParams.search) {
-      const re = new RegExp(queryParams.search, "i");
+      const sanitized = String(queryParams.search)
+        .slice(0, 100)
+        .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const re = new RegExp(sanitized, "i");
       filter.$or = [{ name: re }, { email: re }];
     }
 

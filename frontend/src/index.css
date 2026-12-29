@@ -179,3 +179,108 @@ button {
   0%, 100% { box-shadow: 0 10px 25px rgba(201, 153, 42, 0.35); }
   50% { box-shadow: 0 10px 35px rgba(201, 153, 42, 0.6); }
 }
+
+/* 3D Feature Cards (Navy + Gold Glare) */
+.empower-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 28px;
+}
+
+.empower-card {
+  background: #0f1b33;
+  border: 1px solid #2a3b63;
+  color: #ffffff;
+  border-radius: 24px;
+  padding: 32px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transform-style: preserve-3d;
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.5s;
+  box-shadow: 0 8px 24px rgba(15, 27, 51, 0.08);
+}
+
+.empower-card.hot {
+  transition: transform 0.08s linear, box-shadow 0.3s;
+  box-shadow: 0 32px 52px rgba(15, 27, 51, 0.25);
+}
+
+.empower-card-glare {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(201, 161, 59, 0.45), rgba(255, 255, 255, 0) 55%);
+}
+
+.empower-card.hot .empower-card-glare {
+  opacity: 0.85;
+}
+
+.empower-card-ic {
+  width: 68px;
+  height: 68px;
+  border-radius: 17px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 26px;
+  background: #1d2d52;
+  transform: translateZ(62px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 5px 0 #08101f, 0 12px 18px rgba(0, 0, 0, 0.4);
+}
+
+.empower-card h3 {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+  margin: 0 0 12px;
+  color: #ffffff;
+  transform: translateZ(36px);
+}
+
+.empower-card p {
+  margin: 0 0 26px;
+  flex: 1;
+  color: #c3cbe0;
+  font-size: 15.5px;
+  line-height: 1.6;
+  transform: translateZ(18px);
+}
+
+.empower-card-lk {
+  font-weight: 600;
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  color: #c9a13b;
+  align-self: flex-start;
+  font-size: 15px;
+  transform: translateZ(30px);
+}
+
+.empower-card-lk .empower-arrow {
+  transition: transform 0.2s;
+  display: inline-flex;
+}
+
+.empower-card:hover .empower-card-lk .empower-arrow {
+  transform: translateX(5px);
+}
+
+@media (max-width: 860px) {
+  .empower-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .empower-card {
+    transition: none !important;
+    transform: none !important;
+  }
+}

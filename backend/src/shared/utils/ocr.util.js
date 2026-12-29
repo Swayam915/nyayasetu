@@ -30,12 +30,15 @@ async function performOcrOnImage(imageBuffer) {
  * @param {number} maxPages Maximum pages to OCR (default: 8 to balance depth & speed)
  * @returns {Promise<string>}
  */
-async function performOcrOnPdf(pdfBuffer, maxPages = 8) {
+async function performOcrOnPdf(pdfBuffer, maxPages = 8, existingPdfDoc = null) {
   let worker = null;
   try {
-    const uint8Array = new Uint8Array(pdfBuffer);
-    const loadingTask = pdfjsLib.getDocument({ data: uint8Array, useSystemFonts: true });
-    const pdfDoc = await loadingTask.promise;
+    const pdfDoc =
+      existingPdfDoc ||
+      (await pdfjsLib.getDocument({
+        data: new Uint8Array(pdfBuffer),
+        useSystemFonts: true,
+      }).promise);
     const totalPages = pdfDoc.numPages;
     const pagesToScan = Math.min(totalPages, maxPages);
 

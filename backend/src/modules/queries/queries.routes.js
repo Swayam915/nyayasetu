@@ -20,10 +20,11 @@ router.post(
 );
 
 router.get("/queries", queriesController.getQueries);
-router.get("/queries/:id", queriesController.getQueryById);
+router.get("/queries/:id", protect, queriesController.getQueryById);
 
 router.put(
   "/query/:id",
+  protect,
   validate(validateUpdateQuery),
   queriesController.updateQuery
 );

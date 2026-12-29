@@ -11,9 +11,9 @@ export default function AdminDashboard() {
   const [queriesList, setQueriesList] = useState([]);
   const [lawyersList, setLawyersList] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
+  const [actionError, setActionError] = useState('');
 
   useEffect(() => {
     loadAllAdminData();
@@ -24,7 +24,6 @@ export default function AdminDashboard() {
     try {
       const userParams = new URLSearchParams();
       if (roleFilter) userParams.append('role', roleFilter);
-      if (searchQuery) userParams.append('search', searchQuery);
 
       const [statsRes, usersRes, queriesRes, lawyersRes] = await Promise.all([
         apiFetch('/admin/stats'),
@@ -53,11 +52,12 @@ export default function AdminDashboard() {
       });
       if (res.data?.success) {
         setUsersList(prev => prev.map(u => u._id === userId ? { ...u, role: newRole } : u));
+        setActionError('');
       } else {
-        alert(res.data?.message || 'Failed to update role.');
+        setActionError(res.data?.message || 'Failed to update role.');
       }
     } catch (err) {
-      alert('Error updating role.');
+      setActionError('Error updating role.');
     } finally {
       setActionLoading(false);
     }
@@ -72,11 +72,12 @@ export default function AdminDashboard() {
       });
       if (res.data?.success) {
         setUsersList(prev => prev.map(u => u._id === userId ? { ...u, isActive: !currentStatus } : u));
+        setActionError('');
       } else {
-        alert(res.data?.message || 'Failed to update status.');
+        setActionError(res.data?.message || 'Failed to update status.');
       }
     } catch (err) {
-      alert('Error updating user status.');
+      setActionError('Error updating user status.');
     } finally {
       setActionLoading(false);
     }
@@ -89,11 +90,12 @@ export default function AdminDashboard() {
       const res = await apiFetch(`/admin/users/${userId}`, { method: 'DELETE' });
       if (res.data?.success) {
         setUsersList(prev => prev.filter(u => u._id !== userId));
+        setActionError('');
       } else {
-        alert(res.data?.message || 'Failed to delete user.');
+        setActionError(res.data?.message || 'Failed to delete user.');
       }
     } catch (err) {
-      alert('Error deleting user.');
+      setActionError('Error deleting user.');
     } finally {
       setActionLoading(false);
     }
@@ -108,11 +110,12 @@ export default function AdminDashboard() {
       });
       if (res.data?.success) {
         setQueriesList(prev => prev.map(q => q._id === queryId ? res.data.query : q));
+        setActionError('');
       } else {
-        alert(res.data?.message || 'Failed to assign lawyer.');
+        setActionError(res.data?.message || 'Failed to assign lawyer.');
       }
     } catch (err) {
-      alert('Error assigning lawyer.');
+      setActionError('Error assigning lawyer.');
     } finally {
       setActionLoading(false);
     }
@@ -174,6 +177,23 @@ export default function AdminDashboard() {
         </div>
 
         {/* Tab switcher */}
+        {actionError && (
+          <div style={{
+            padding: '10px 14px',
+            background: 'var(--danger-light)',
+            color: 'var(--danger)',
+            borderRadius: 'var(--radius-sm)',
+            fontSize: '13px',
+            marginBottom: '16px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px'
+          }}>
+            <AlertTriangle size={16} />
+            <span>{actionError}</span>
+          </div>
+        )}
+
         <div style={{ display: 'flex', gap: '12px', marginBottom: '24px' }}>
           <button
             onClick={() => setActiveTab('users')}
