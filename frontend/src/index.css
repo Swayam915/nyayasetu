@@ -284,3 +284,10 @@ button {
     transform: none !important;
   }
 }
+
+/* Keep native form select controls light across macOS/Safari dark mode */
+select {
+  color-scheme: light;
+  background-color: #ffffff;
+  color: var(--navy);
+}

@@ -113,7 +113,7 @@ const SCENARIOS = [
     linkColor: '#b8902f',
     title: 'Deposit not returned',
     quote: '"Landlord not returning my ₹50,000 security deposit."',
-    to: '/query',
+    to: '/awareness?topic=property#handbook',
   },
   {
     icon: Shield,
@@ -122,7 +122,7 @@ const SCENARIOS = [
     linkColor: '#d64541',
     title: 'Fake UPI link',
     quote: '"I lost money after clicking a fake payment link."',
-    to: '/query',
+    to: '/awareness?topic=cyber#handbook',
   },
   {
     icon: Briefcase,
@@ -131,7 +131,7 @@ const SCENARIOS = [
     linkColor: '#2f78c4',
     title: 'Salary withheld',
     quote: '"My employer has not paid me for 2 months."',
-    to: '/query',
+    to: '/awareness?topic=labour#handbook',
   },
   {
     icon: Package,
@@ -140,7 +140,7 @@ const SCENARIOS = [
     linkColor: 'var(--navy)',
     title: 'Defective product',
     quote: '"The phone I bought online is faulty and no refund."',
-    to: '/query',
+    to: '/awareness?topic=consumer#handbook',
   },
 ];
 

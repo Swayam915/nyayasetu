@@ -1,6 +1,26 @@
 import React, { useState, useEffect } from 'react';
 import { apiFetch } from '../services/api';
-import { Users, Search, Award, Briefcase, Mail, CheckCircle2 } from 'lucide-react';
+import { Award, Briefcase, Mail, CheckCircle2 } from 'lucide-react';
+import CustomSelect from '../components/CustomSelect';
+
+const SPECIALIZATION_OPTIONS = [
+  { value: '', label: 'All Specializations' },
+  { value: 'Criminal Law', label: 'Criminal Law' },
+  { value: 'Family Law', label: 'Family Law' },
+  { value: 'Property Law', label: 'Property Law' },
+  { value: 'Cyber Law', label: 'Cyber Law' },
+  { value: 'Labour Law', label: 'Labour Law' },
+  { value: 'Corporate Law', label: 'Corporate Law' },
+  { value: 'Consumer Law', label: 'Consumer Law' },
+  { value: 'Civil Law', label: 'Civil Law' },
+];
+
+const EXPERIENCE_OPTIONS = [
+  { value: '', label: 'Any Experience' },
+  { value: '5', label: '5+ Years' },
+  { value: '10', label: '10+ Years' },
+  { value: '15', label: '15+ Years' },
+];
 
 export default function LawyersPage() {
   const [lawyers, setLawyers] = useState([]);
@@ -35,18 +55,6 @@ export default function LawyersPage() {
     };
   }, [specialization, minExperience]);
 
-  const categories = [
-    'All Specializations',
-    'Criminal Law',
-    'Family Law',
-    'Property Law',
-    'Cyber Law',
-    'Labour Law',
-    'Corporate Law',
-    'Consumer Law',
-    'Civil Law'
-  ];
-
   return (
     <div style={{ padding: '60px 24px', minHeight: '85vh', background: 'var(--cream)' }}>
       <div className="container">
@@ -61,7 +69,7 @@ export default function LawyersPage() {
         </div>
 
         {/* Filters Card */}
-        <div className="card" style={{ marginBottom: '36px' }}>
+        <div className="card" style={{ marginBottom: '36px', position: 'relative', zIndex: 20 }}>
           <div style={{
             display: 'flex',
             gap: '16px',
@@ -69,50 +77,33 @@ export default function LawyersPage() {
             alignItems: 'center'
           }}>
             <div style={{ flex: '1', minWidth: '220px' }}>
-              <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-light)', display: 'block', marginBottom: '6px' }}>
+              <label
+                htmlFor="lawyer-specialization-filter"
+                style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-light)', display: 'block', marginBottom: '6px' }}
+              >
                 Practice Area / Domain
               </label>
-              <select
+              <CustomSelect
+                id="lawyer-specialization-filter"
                 value={specialization}
-                onChange={(e) => setSpecialization(e.target.value === 'All Specializations' ? '' : e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '10px 14px',
-                  borderRadius: 'var(--radius-sm)',
-                  border: '1px solid var(--border-light)',
-                  fontSize: '13px',
-                  outline: 'none',
-                  background: '#fff'
-                }}
-              >
-                {categories.map((c, i) => (
-                  <option key={i} value={c === 'All Specializations' ? '' : c}>{c}</option>
-                ))}
-              </select>
+                onChange={setSpecialization}
+                options={SPECIALIZATION_OPTIONS}
+              />
             </div>
 
             <div style={{ flex: '1', minWidth: '180px' }}>
-              <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-light)', display: 'block', marginBottom: '6px' }}>
+              <label
+                htmlFor="lawyer-experience-filter"
+                style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-light)', display: 'block', marginBottom: '6px' }}
+              >
                 Minimum Practice Experience
               </label>
-              <select
+              <CustomSelect
+                id="lawyer-experience-filter"
                 value={minExperience}
-                onChange={(e) => setMinExperience(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '10px 14px',
-                  borderRadius: 'var(--radius-sm)',
-                  border: '1px solid var(--border-light)',
-                  fontSize: '13px',
-                  outline: 'none',
-                  background: '#fff'
-                }}
-              >
-                <option value="">Any Experience</option>
-                <option value="5">5+ Years</option>
-                <option value="10">10+ Years</option>
-                <option value="15">15+ Years</option>
-              </select>
+                onChange={setMinExperience}
+                options={EXPERIENCE_OPTIONS}
+              />
             </div>
           </div>
         </div>

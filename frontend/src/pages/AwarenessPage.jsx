@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { useLocation } from 'react-router-dom';
 import {
   BookOpen,
   Home,
@@ -634,6 +635,10 @@ function HandbookView({ activeTopicIndex, onSelectTopic }) {
   const [flippedCards, setFlippedCards] = useState({});
   const topic = TOPICS[activeTopicIndex] || TOPICS[0];
   const TopicIcon = topic.icon;
+
+  useEffect(() => {
+    setFlippedCards({});
+  }, [activeTopicIndex]);
 
   const topicHelplines = useMemo(() => {
     const list = TOPIC_HELPLINES[topic.id] || [];
@@ -1632,9 +1637,24 @@ function EmergencyDrawer({ isOpen, onClose, onViewAll }) {
 // MAIN COMPONENT: AwarenessPage
 // ===========================================================================
 export default function AwarenessPage() {
+  const location = useLocation();
   const [activeView, setActiveView] = useState('handbook');
   const [activeTopicIndex, setActiveTopicIndex] = useState(0);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+
+  // Synchronize ?topic=<id> query param against allowlisted TOPICS ids
+  useEffect(() => {
+    const topicParam = new URLSearchParams(location.search).get('topic')?.trim().toLowerCase();
+    if (!topicParam) return;
+    const matchedIndex = TOPICS.findIndex((t) => t.id === topicParam);
+    if (matchedIndex !== -1) {
+      setActiveTopicIndex(matchedIndex);
+      const hash = location.hash.replace('#', '').toLowerCase();
+      if (!hash || hash === 'handbook') {
+        setActiveView('handbook');
+      }
+    }
+  }, [location.search, location.hash]);
 
   // Synchronize hash in URL for direct bookmarks (#handbook, #changes, #glossary, #helplines)
   useEffect(() => {
@@ -1647,7 +1667,7 @@ export default function AwarenessPage() {
     handleHash();
     window.addEventListener('hashchange', handleHash);
     return () => window.removeEventListener('hashchange', handleHash);
-  }, []);
+  }, [location.hash]);
 
   const switchView = useCallback((viewId) => {
     setActiveView(viewId);
